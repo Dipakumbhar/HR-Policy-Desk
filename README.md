@@ -113,17 +113,25 @@ repository link and the video link before the deadline.
 
 ## Your notes
 
-### Install and run
+My notes follow the four things the README must cover: **1. How to run it, 2. What was hard, 3. What I would improve,
+4. How I used AI tools.** More detail (pipeline, files, tests, results) is after them.
+
+### 1. How to run it
 
 ```bash
-python -m venv .venv && .venv\Scripts\activate          # Windows (use: source .venv/bin/activate on Mac/Linux)
+python -m venv .venv && .venv\Scriptsctivate          # Windows (use: source .venv/bin/activate on Mac/Linux)
 pip install -r requirements.txt
 python data/generate.py --me your.email@example.com      # makes data/handbook.md (do not edit it)
 python -m pytest                                          # all tests
 python -c "from assistant import answer; print(answer('How many casual leaves do I get?'))"
 python scripts/evaluate.py --me your.email@example.com    # prints the real accuracy numbers (model off)
-streamlit run app.py                                      # optional chat web page (UI only; calls answer())
-python chat.py                                            # optional terminal chat
+```
+
+Optional front ends (they only call `answer()`; the graders do not use them):
+
+```bash
+streamlit run app.py     # web chat: Light/Dark theme, source section under every answer, handbook browser
+python chat.py           # small terminal chat
 ```
 
 Using a model (optional; without one the assistant still works and answers from the handbook text directly):
@@ -137,6 +145,33 @@ set HR_ASSISTANT_NO_LLM=1                       # force "no model" (what the tes
 
 The code never contains a key or a model name; `assistant/llm.py` (unchanged) reads the three `LLM_*` variables.
 If the model is unreachable the assistant stops trying for 2 minutes and answers without it.
+
+### 2. What was hard
+
+- **Updated policies:** Appendix A repeats topics with old values. Solution: never index superseded sections.
+- **Tables:** "hotel limit for a manager in Mumbai" needs one row, one column and a 25 % uplift stated in a different sentence.
+  Rows are kept with their headers, and "grades G1 to G3" also matches G2.
+- **Knowing when not to answer:** word overlap alone cannot separate every case (see known limits). I chose caution: when unsure, "Please ask HR".
+- **Not overfitting to my handbook:** expected facts come from `data/generate.py`, tests run on other handbooks.
+
+### 3. What I would improve
+
+Test with a real model; real embeddings and a re-ranker; a larger test set written by another person; better handling of
+questions about other people ("what does my colleague earn"). The five questions it still gets wrong are listed in `RESEARCH.md`.
+
+### 4. How I used AI tools (honest note)
+
+I built this with **Claude (Claude Code)** as a pair programmer. Claude wrote the first versions of the code, tests, documents
+and the Streamlit page in steps: inspect, retrieval, answering, tests, fixes, docs, UI. All numbers in `RESEARCH.md` come from
+commands Claude ran in this repository. Claude also found and fixed bugs when tests failed, and said what it could not verify
+(no real model was available).
+**I must add here, in my own words, what I personally did and checked before submitting** (for example: read every file,
+ran the tests, changed or rejected a suggestion), because the rules say I must be able to explain my code in the video.
+A short interview guide is in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
+
+---
+
+## More detail
 
 ### How it works (one question's journey)
 
@@ -158,6 +193,7 @@ If the model is unreachable the assistant stops trying for 2 minutes and answers
 | `assistant/extract.py` | picks the answer sentences / table rows; the 6.2 city-uplift sum |
 | `assistant/generate.py` | the model prompt and the checks on its reply |
 | `assistant/text.py` | tokens, stemming, stop words, synonyms (English only, no handbook values) |
+| `app.py`, `chat.py` | optional Streamlit web chat and terminal chat (call `answer()` only) |
 | `tests/` | `test_sample.py` (starter), `test_qa.py`, `test_llm.py`, question lists |
 | `scripts/evaluate.py` | measures accuracy on my question lists |
 
@@ -167,31 +203,10 @@ If the model is unreachable the assistant stops trying for 2 minutes and answers
 questions x 3 handbooks, marked on purpose and explained in `RESEARCH.md`. The question tests run on **three different generated
 handbooks** (fresh numbers, same sections) so a value typed into the code would fail. `tests/test_llm.py` plays the model with
 stubs and a fake OpenAI-compatible server: **no real model was used**, so I have not measured how well a real model does.
+(`app.py` and `chat.py` were added after that run and are not covered by it.)
 
 ### Results (real runs; details in `RESEARCH.md`)
 
 On 40 questions written before running them, the first run was: right section 28/30, right fact 24/30, "ask HR" correct on 9/10,
 1 false refusal. After fixing causes: 29/30, 29/30, 9/10, 0. The second set is optimistic because I fixed what it showed.
 Five questions are still wrong, listed with reasons in `RESEARCH.md`.
-
-### What was hard
-
-- **Updated policies:** Appendix A repeats topics with old values. Solution: never index superseded sections.
-- **Tables:** "hotel limit for a manager in Mumbai" needs one row, one column and a 25 % uplift stated in a different sentence.
-  Rows are kept with their headers, and "grades G1 to G3" also matches G2.
-- **Knowing when not to answer:** word overlap alone cannot separate every case (see known limits). I chose caution: when unsure, "Please ask HR".
-- **Not overfitting to my handbook:** expected facts come from `data/generate.py`, tests run on other handbooks.
-
-### What I would improve
-
-Test with a real model; real embeddings and a re-ranker; a larger test set written by another person; better handling of
-questions about other people ("what does my colleague earn").
-
-### How I used AI tools (honest note)
-
-I built this with **Claude (Claude Code)** as a pair programmer. Claude wrote the first versions of the code, tests and
-documents in steps: inspect, retrieval, answering, tests, fixes, docs. All numbers in `RESEARCH.md` come from commands Claude
-ran in this repository. Claude also found and fixed bugs when tests failed, and said what it could not verify (no real model).
-**I must add here, in my own words, what I personally did and checked before submitting** (for example: read every file,
-ran the tests, changed or rejected a suggestion), because the rules say I must be able to explain my code in the video.
-A short interview guide is in [docs/HOW_IT_WORKS.md](docs/HOW_IT_WORKS.md).
