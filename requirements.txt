@@ -1,0 +1,5 @@
+pytest>=7
+# vector search (TF-IDF). Optional: without it the assistant still works with BM25 only.
+scikit-learn>=1.3
+numpy>=1.24
+streamlit>=1.30
